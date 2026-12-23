@@ -1,25 +1,70 @@
 ---
 title: "Reproducible Research: Peer Assessment 1"
-output: 
+output:
   html_document:
     keep_md: true
 ---
 
+```{r setup, echo=TRUE}
+knitr::opts_chunk$set(echo = TRUE)
+library(ggplot2)
+activity <- read.csv("activity.csv")
+activity$date <- as.Date(activity$date)
+str(activity)
+head(activity)
+summary(activity)
+steps_per_day <- aggregate(steps ~ date, data = activity, sum, na.rm = TRUE)
 
-## Loading and preprocessing the data
+hist(steps_per_day$steps,
+     main = "Histogram of Total Steps per Day",
+     xlab = "Total steps per day",
+     col = "lightblue",
+     breaks = 20)
 
+mean_steps <- mean(steps_per_day$steps)
+median_steps <- median(steps_per_day$steps)
+mean_steps
+median_steps
+avg_interval <- aggregate(steps ~ interval, data = activity, mean, na.rm = TRUE)
 
+plot(avg_interval$interval, avg_interval$steps, type = "l",
+     main = "Average Number of Steps per 5-minute Interval",
+     xlab = "5-minute interval",
+     ylab = "Average steps")
 
-## What is mean total number of steps taken per day?
+max_interval <- avg_interval$interval[which.max(avg_interval$steps)]
+max_interval
+total_missing <- sum(is.na(activity$steps))
+total_missing
+interval_mean <- tapply(activity$steps, activity$interval, mean, na.rm = TRUE)
 
+activity_filled <- activity
+na_idx <- is.na(activity_filled$steps)
+activity_filled$steps[na_idx] <- interval_mean[as.character(activity_filled$interval[na_idx])]
 
+sum(is.na(activity_filled$steps))
 
-## What is the average daily activity pattern?
+steps_per_day_filled <- aggregate(steps ~ date, data = activity_filled, sum)
 
+hist(steps_per_day_filled$steps,
+     main = "Histogram of Total Steps per Day (After Imputation)",
+     xlab = "Total steps per day",
+     col = "lightgreen",
+     breaks = 20)
 
+mean_filled <- mean(steps_per_day_filled$steps)
+median_filled <- median(steps_per_day_filled$steps)
+mean_filled
+median_filled
+activity_filled$day <- weekdays(activity_filled$date)
+activity_filled$daytype <- ifelse(activity_filled$day %in% c("Saturday", "Sunday"),
+                                  "weekend", "weekday")
+activity_filled$daytype <- as.factor(activity_filled$daytype)
 
-## Imputing missing values
+avg_daytype <- aggregate(steps ~ interval + daytype, data = activity_filled, mean)
 
-
-
-## Are there differences in activity patterns between weekdays and weekends?
+library(lattice)
+xyplot(steps ~ interval | daytype, data = avg_daytype,
+       type = "l", layout = c(1, 2),
+       xlab = "Interval", ylab = "Average steps",
+       main = "Average Steps: Weekday vs Weekend")
